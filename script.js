@@ -1,829 +1,669 @@
+
 // ==========================================
 // CYBER PRO - MAIN JAVASCRIPT
 // ==========================================
 
+// PAGE NAVIGATION
 
-// ==========================================
-// 1. PAGE NAVIGATION
-// ==========================================
-
-const navLinks = document.querySelectorAll(".nav-link");
-const pages = document.querySelectorAll(".page-section");
-const pageTitle = document.getElementById("page-title");
-
-const pageNames = {
+const pageTitles = {
     dashboard: "Dashboard",
-    checker: "Website Safety Checker",
-    quiz: "Phishing Quiz",
+    website: "Website Safety Checker",
+    password: "Password Strength Checker",
+    quiz: "Phishing Awareness Quiz",
     history: "Scan History",
-    tips: "Cyber Tips"
+    tips: "Cyber Tips Generator"
 };
 
 function showPage(pageId) {
-    pages.forEach(page => {
-        page.classList.remove("active");
-    });
+    document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+    document.querySelectorAll(".nav-link").forEach(button => button.classList.remove("active"));
 
-    navLinks.forEach(link => {
-        link.classList.remove("active");
-    });
+    const page = document.getElementById(pageId);
+    if (!page) return;
 
-    const selectedPage = document.getElementById(pageId);
+    page.classList.add("active");
 
-    if (!selectedPage) return;
+    const button = document.querySelector(`.nav-link[data-page="${pageId}"]`);
+    if (button) button.classList.add("active");
 
-    selectedPage.classList.add("active");
-    pageTitle.textContent = pageNames[pageId] || "Cyber Pro";
+    document.getElementById("page-title").textContent = pageTitles[pageId];
 
-    const activeLink = document.querySelector(
-        `.nav-link[data-section="${pageId}"]`
-    );
-
-    if (activeLink) {
-        activeLink.classList.add("active");
-    }
-
-    if (pageId === "history") {
-        displayHistory();
-    }
+    if (pageId === "history") displayHistory();
+    if (pageId === "dashboard") updateDashboard();
 }
 
-navLinks.forEach(link => {
-    link.addEventListener("click", () => {
-        showPage(link.dataset.section);
-    });
+document.querySelectorAll(".nav-link").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.page));
 });
 
-document.querySelectorAll("[data-go]").forEach(element => {
-    element.addEventListener("click", () => {
-        showPage(element.dataset.go);
-    });
+document.querySelectorAll("[data-open]").forEach(card => {
+    card.addEventListener("click", () => showPage(card.dataset.open));
 });
 
 
 // ==========================================
-// 2. WEBSITE SAFETY CHECKER
+// WEBSITE SAFETY CHECKER
 // ==========================================
 
-const websiteInput = document.getElementById("websiteURL");
-const scanButton = document.getElementById("scanButton");
-const inputError = document.getElementById("input-error");
-const resultBox = document.getElementById("scan-result");
+const urlInput = document.getElementById("url");
+const websiteResult = document.getElementById("website-result");
 
-const shortenerDomains = [
-    "bit.ly",
-    "tinyurl.com",
-    "t.co",
-    "goo.gl",
-    "is.gd",
-    "cutt.ly",
-    "ow.ly",
-    "buff.ly"
-];
-
-const suspiciousWords = [
-    "login",
-    "verify",
-    "account",
-    "password",
-    "secure",
-    "update",
-    "confirm",
-    "banking",
-    "wallet",
-    "signin",
-    "freegift",
-    "prize"
-];
-
-function isIPAddress(hostname) {
-    const parts = hostname.split(".");
-
-    if (parts.length !== 4) {
-        return false;
-    }
-
-    return parts.every(part => {
-        if (!/^\d+$/.test(part)) {
-            return false;
-        }
-
-        const number = Number(part);
-
-        return number >= 0 && number <= 255;
-    });
-}
-
-function getRiskLevel(score) {
-    if (score >= 80) {
-        return {
-            label: "Fewer Warning Signs Found",
-            color: "#36d9ed"
-        };
-    }
-
-    if (score >= 50) {
-        return {
-            label: "Use Caution",
-            color: "#ffc66d"
-        };
-    }
-
-    return {
-        label: "Multiple Warning Signs Found",
-        color: "#ff7182"
-    };
-}
-
-function analyseWebsite(rawInput) {
-
+function analyzeURL(input) {
     let url;
 
-    // Add HTTPS when the user does not enter a protocol.
-    let formattedInput = rawInput.trim();
-
-    if (!/^https?:\/\//i.test(formattedInput)) {
-        formattedInput = "https://" + formattedInput;
-    }
-
     try {
-        url = new URL(formattedInput);
+        let cleaned = input.trim();
+
+        if (!/^https?:\/\//i.test(cleaned)) {
+            cleaned = "https://" + cleaned;
+        }
+
+        url = new URL(cleaned);
+
+        if (!["http:", "https:"].includes(url.protocol) ||
+            !url.hostname || !url.hostname.includes(".")) {
+            throw new Error("Invalid URL");
+        }
+
     } catch (error) {
-        throw new Error("Please enter a valid website address.");
+        return { valid: false, message: "Please enter a valid website URL." };
     }
 
-    if (!["http:", "https:"].includes(url.protocol)) {
-        throw new Error("Only HTTP and HTTPS website addresses are supported.");
+    const host = url.hostname.toLowerCase();
+    const fullURL = url.href.toLowerCase();
+    const domainParts = host.split(".");
+    const mainDomain = domainParts.length >= 2
+        ? domainParts[domainParts.length - 2]
+        : host;
+
+    let risk = 0;
+    const warnings = [];
+
+    function addRisk(points, message) {
+        risk += points;
+        warnings.push(message);
     }
 
-    const hostname = url.hostname.toLowerCase();
+    // 1. HTTP connection
+    if (url.protocol === "http:") {
+        addRisk(15, "⚠️ The website uses HTTP instead of HTTPS.");
+    } else {
+        warnings.push("✓ HTTPS encryption is present. This does not prove legitimacy.");
+    }
 
+    // 2. IP address
+    const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+
+    if (isIPv4) {
+        addRisk(30, "⚠️ The website uses an IP address instead of a normal domain.");
+    }
+
+    // 3. URL credentials or @ sign
+    if (url.username || url.password) {
+        addRisk(30, "⚠️ The URL contains embedded username or password information.");
+    }
+
+    if (url.href.split("?")[0].includes("@")) {
+        addRisk(25, "⚠️ The URL contains an unusual @ symbol.");
+    }
+
+    // 4. Punycode
+    if (host.includes("xn--")) {
+        addRisk(25, "⚠️ The domain contains encoded characters (punycode).");
+    }
+
+    // 5. Many subdomains
+    if (domainParts.length >= 5) {
+        addRisk(15, "⚠️ The domain contains many subdomain sections.");
+    }
+
+    // 6. Unusually short domain with no vowels
+    // This is only a heuristic. Some legitimate domains also match it.
     if (
-        !hostname ||
-        !hostname.includes(".") ||
-        hostname.startsWith(".") ||
-        hostname.endsWith(".") ||
-        hostname.split(".").some(part => !part)
+        mainDomain.length >= 3 &&
+        mainDomain.length <= 5 &&
+        /^[a-z]+$/i.test(mainDomain) &&
+        !/[aeiou]/i.test(mainDomain)
     ) {
-        throw new Error("Please enter a valid domain name, such as example.com.");
+        addRisk(20, "⚠️ The main domain is unusually short and contains no vowels.");
     }
 
-    if (hostname.length > 253) {
-        throw new Error("The website address is too long.");
+    // 7. Very short or unusual subdomain
+    const subdomains = domainParts.slice(0, -2);
+
+    if (subdomains.some(part => part.length === 1 && part !== "www")) {
+        addRisk(10, "⚠️ The website uses a very short subdomain.");
     }
 
-    let score = 50;
-    const checks = [];
+    // 8. Suspicious words in domain
+    const suspiciousWords = [
+        "login", "verify", "secure", "account",
+        "banking", "password", "signin", "confirm",
+        "wallet", "payment", "update", "freegift",
+        "claim", "support"
+    ];
 
-    // Check 1: HTTPS
-    if (url.protocol === "https:") {
-        score += 20;
-
-        checks.push({
-            good: true,
-            title: "HTTPS Connection",
-            message: "The address uses HTTPS. This indicates an encrypted connection."
-        });
-    } else {
-        score -= 20;
-
-        checks.push({
-            good: false,
-            title: "No HTTPS Connection",
-            message: "The address uses HTTP instead of HTTPS. Information may not be encrypted in transit."
-        });
-    }
-
-    // Check 2: IP address
-    if (isIPAddress(hostname)) {
-        score -= 25;
-
-        checks.push({
-            good: false,
-            title: "IP Address Used",
-            message: "The website uses a numerical IP address instead of a regular domain name."
-        });
-    } else {
-        score += 10;
-
-        checks.push({
-            good: true,
-            title: "Domain Name",
-            message: "The address uses a domain name rather than a direct IPv4 address."
-        });
-    }
-
-    // Check 3: Suspicious URL keywords
-    const foundWords = suspiciousWords.filter(word =>
-        url.href.toLowerCase().includes(word)
+    const matchedWords = suspiciousWords.filter(word =>
+        host.split(/[.-]/).includes(word)
     );
 
-    if (foundWords.length > 0) {
-        score -= Math.min(foundWords.length * 8, 24);
-
-        checks.push({
-            good: false,
-            title: "Suspicious Keywords",
-            message: "The URL contains: " + foundWords.join(", ") +
-                ". These words can appear in misleading links, but are not proof of fraud."
-        });
-    } else {
-        score += 10;
-
-        checks.push({
-            good: true,
-            title: "Keyword Check",
-            message: "No selected suspicious keywords were detected in the URL."
-        });
+    if (matchedWords.length > 0) {
+        addRisk(Math.min(matchedWords.length * 5, 20),
+            "⚠️ Suspicious words found in the domain: " + matchedWords.join(", "));
     }
 
-    // Check 4: URL length
-    if (url.href.length > 100) {
-        score -= 15;
+    // 9. Sensitive-looking URL paths
+    const suspiciousPaths = [
+        "/login", "/verify", "/account",
+        "/password", "/signin", "/confirm",
+        "/secure", "/update"
+    ];
 
-        checks.push({
-            good: false,
-            title: "Long Website Address",
-            message: "The URL is unusually long. Long addresses can sometimes hide misleading information."
-        });
-    } else {
-        score += 5;
-
-        checks.push({
-            good: true,
-            title: "URL Length",
-            message: "The website address is within the basic length guideline used by this checker."
-        });
+    if (suspiciousPaths.some(path => url.pathname.toLowerCase().includes(path))) {
+        addRisk(15, "⚠️ The website path contains a sensitive login or verification keyword.");
     }
 
-    // Check 5: URL shortener
-    const isShortened = shortenerDomains.some(domain =>
-        hostname === domain || hostname.endsWith("." + domain)
-    );
+    // 10. URL shorteners
+    const shorteners = [
+        "bit.ly", "tinyurl.com", "t.co",
+        "is.gd", "cutt.ly", "rb.gy",
+        "shorturl.at", "rebrand.ly"
+    ];
 
-    if (isShortened) {
-        score -= 20;
-
-        checks.push({
-            good: false,
-            title: "URL Shortener Detected",
-            message: "Shortened links hide the final destination. Verify the destination before opening."
-        });
-    } else {
-        score += 5;
-
-        checks.push({
-            good: true,
-            title: "Shortened Link Check",
-            message: "The address does not match the common URL shorteners in this tool's list."
-        });
+    if (shorteners.includes(host)) {
+        addRisk(25, "⚠️ This is a URL shortening service. Its final destination is hidden.");
     }
 
-    // Check 6: @ symbol
-    if (url.href.includes("@")) {
-        score -= 20;
-
-        checks.push({
-            good: false,
-            title: "Unusual @ Symbol",
-            message: "The URL contains an @ symbol, which can make the real destination confusing."
-        });
-    } else {
-        score += 5;
-
-        checks.push({
-            good: true,
-            title: "URL Format",
-            message: "No @ symbol was detected in the address."
-        });
+    // 11. Long URL
+    if (fullURL.length > 100) {
+        addRisk(10, "⚠️ The URL is unusually long.");
     }
 
-    // Check 7: Punycode
-    if (hostname.includes("xn--")) {
-        score -= 15;
+    // 12. Many hyphens
+    const hyphens = (host.match(/-/g) || []).length;
 
-        checks.push({
-            good: false,
-            title: "Internationalised Domain",
-            message: "The domain contains punycode. Carefully check for look-alike characters."
-        });
-    } else {
-        score += 5;
-
-        checks.push({
-            good: true,
-            title: "Domain Character Check",
-            message: "No punycode prefix was detected in the domain."
-        });
+    if (hyphens >= 3) {
+        addRisk(15, "⚠️ The domain contains several hyphens.");
     }
 
-    // Keep score between 0 and 100.
-    score = Math.max(0, Math.min(100, score));
+    // 13. Unusual top-level domain
+    const unusualTLDs = [
+        "zip", "mov", "click", "top",
+        "work", "gq", "tk", "ml", "cf"
+    ];
+
+    const tld = host.split(".").pop();
+
+    if (unusualTLDs.includes(tld)) {
+        addRisk(15, "⚠️ The domain uses a top-level domain that may warrant extra scrutiny.");
+    }
+
+    // 14. Redirect parameters
+    const redirectParameters = [
+        "redirect", "redirect_url", "return",
+        "return_url", "next", "url", "continue"
+    ];
+
+    if (redirectParameters.some(parameter => url.searchParams.has(parameter))) {
+        addRisk(15, "⚠️ The URL contains a redirect parameter.");
+    }
+
+    // 15. Many numbers in domain
+    const digits = (host.match(/\d/g) || []).length;
+
+    if (digits >= 5 && !isIPv4) {
+        addRisk(10, "⚠️ The domain contains an unusually large number of digits.");
+    }
+
+    risk = Math.min(risk, 100);
+
+    let status;
+    let message;
+
+    if (risk >= 50) {
+        status = "High Risk Indicators";
+        message = "Several warning signs were detected. Avoid entering personal or payment information until independently verified.";
+    } else if (risk >= 25) {
+        status = "Suspicious Website";
+        message = "Some suspicious characteristics were detected. Check the website carefully before using it.";
+    } else {
+        status = "No Obvious Warning Signs";
+        message = "Few warning signs were detected. This does not confirm that the website is safe.";
+    }
+
+    if (warnings.length === 1) {
+        warnings.push("ℹ️ No other warning patterns were detected by this basic checker.");
+    }
 
     return {
+        valid: true,
         url: url.href,
-        hostname: hostname,
-        score: score,
-        checks: checks,
-        level: getRiskLevel(score)
+        score: risk,
+        status,
+        message,
+        warnings
     };
 }
 
-function displayScanResult(result) {
 
-    resultBox.classList.remove("hidden");
+// ==========================================
+// SCAN HISTORY
+// ==========================================
 
-    document.getElementById("result-title").textContent =
-        "Website Analysis Complete";
-
-    document.getElementById("result-url").textContent = result.url;
-
-    document.getElementById("score-number").textContent = result.score;
-
-    document.getElementById("score-circle").style.borderColor =
-        result.level.color;
-
-    document.getElementById("result-status").textContent =
-        result.level.label;
-
-    document.getElementById("result-status").style.color =
-        result.level.color;
-
-    document.getElementById("score-bar").style.width =
-        result.score + "%";
-
-    document.getElementById("score-bar").style.background =
-        result.level.color;
-
-    const checksList = document.getElementById("checks-list");
-
-    checksList.innerHTML = "";
-
-    result.checks.forEach(check => {
-
-        const item = document.createElement("div");
-        item.className = "check-item";
-
-        const mark = document.createElement("span");
-        mark.className = "check-mark";
-        mark.textContent = check.good ? "✓" : "⚠";
-        mark.style.color = check.good ? "#36d99a" : "#ffb75e";
-
-        const content = document.createElement("div");
-
-        const title = document.createElement("strong");
-        title.textContent = check.title;
-
-        const message = document.createElement("p");
-        message.textContent = check.message;
-
-        content.appendChild(title);
-        content.appendChild(message);
-
-        item.appendChild(mark);
-        item.appendChild(content);
-
-        checksList.appendChild(item);
-    });
-
-    resultBox.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
+function getHistory() {
+    try {
+        return JSON.parse(localStorage.getItem("cyberProHistory")) || [];
+    } catch (error) {
+        return [];
+    }
 }
 
-function saveScan(result) {
-
-    let history = [];
-
-    try {
-        history = JSON.parse(
-            localStorage.getItem("cyberProHistory") || "[]"
-        );
-
-        if (!Array.isArray(history)) {
-            history = [];
-        }
-    } catch (error) {
-        history = [];
-    }
+function saveWebsiteScan(result) {
+    const history = getHistory();
 
     history.unshift({
         url: result.url,
         score: result.score,
-        label: result.level.label,
+        status: result.status,
         date: new Date().toLocaleString()
     });
 
-    // Keep only the latest 30 scans.
-    history = history.slice(0, 30);
-
-    localStorage.setItem(
-        "cyberProHistory",
-        JSON.stringify(history)
-    );
+    localStorage.setItem("cyberProHistory", JSON.stringify(history.slice(0, 50)));
 }
 
-scanButton.addEventListener("click", () => {
 
-    const rawInput = websiteInput.value.trim();
+// ==========================================
+// DISPLAY WEBSITE RESULTS
+// ==========================================
 
-    inputError.textContent = "";
-    resultBox.classList.add("hidden");
+function checkWebsite() {
+    const input = urlInput.value.trim();
 
-    if (!rawInput) {
-        inputError.textContent = "Please enter a website address.";
+    if (!input) {
+        alert("Please enter a website URL.");
         return;
     }
 
-    try {
-        const result = analyseWebsite(rawInput);
+    const result = analyzeURL(input);
 
-        displayScanResult(result);
-        saveScan(result);
-
-    } catch (error) {
-        inputError.textContent = error.message;
+    if (!result.valid) {
+        alert(result.message);
+        return;
     }
+
+    websiteResult.classList.remove("hidden");
+
+    document.getElementById("website-status").textContent = result.status;
+    document.getElementById("website-message").textContent = result.message;
+    document.getElementById("website-score").textContent = result.score + "%";
+
+    const bar = document.getElementById("website-score-bar");
+    const circle = document.querySelector(".score-circle");
+
+    bar.style.width = result.score + "%";
+
+    let color = "#42d6a0";
+
+    if (result.score >= 50) color = "#ff7777";
+    else if (result.score >= 25) color = "#f0b84d";
+
+    bar.style.background = color;
+    circle.style.borderColor = color;
+    document.getElementById("website-score").style.color = color;
+
+    const checks = document.getElementById("website-checks");
+    checks.innerHTML = "";
+
+    result.warnings.forEach(warning => {
+        const item = document.createElement("li");
+        item.textContent = warning;
+        checks.appendChild(item);
+    });
+
+    saveWebsiteScan(result);
+    updateDashboard();
+}
+
+document.getElementById("check-website").addEventListener("click", checkWebsite);
+
+urlInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") checkWebsite();
 });
 
-websiteInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-        scanButton.click();
+
+// ==========================================
+// PASSWORD STRENGTH CHECKER
+// ==========================================
+
+function checkPassword() {
+    const password = document.getElementById("password-input").value;
+    const bar = document.getElementById("password-bar");
+    const strength = document.getElementById("password-strength");
+    const feedback = document.getElementById("password-feedback");
+    const requirements = document.getElementById("password-requirements");
+
+    if (!password) {
+        strength.textContent = "Strength: Not Checked";
+        feedback.textContent = "Enter a password to analyze its strength.";
+        bar.style.width = "0%";
+        requirements.innerHTML = "";
+        return;
+    }
+
+    const checks = [
+        { test: password.length >= 8, text: "At least 8 characters" },
+        { test: password.length >= 12, text: "At least 12 characters" },
+        { test: /[A-Z]/.test(password) && /[a-z]/.test(password), text: "Uppercase and lowercase letters" },
+        { test: /\d/.test(password), text: "At least one number" },
+        { test: /[^A-Za-z0-9]/.test(password), text: "At least one special character" }
+    ];
+
+    let score = checks.filter(check => check.test).length;
+
+    const commonPasswords = [
+        "password", "password123", "12345678",
+        "123456789", "qwerty", "admin",
+        "admin123", "iloveyou", "welcome", "letmein", "abc123"
+    ];
+
+    const lower = password.toLowerCase();
+    const common = commonPasswords.includes(lower);
+    const repeated = /(.)\1{3,}/.test(password);
+    const sequence = /12345|23456|34567|45678|56789|abcdef|qwerty/i.test(password);
+
+    if (common || repeated || sequence) score = Math.min(score, 1);
+
+    let label, color, percentage;
+
+    if (common || repeated || sequence || password.length < 8) {
+        label = "Weak";
+        color = "#ff7777";
+        percentage = 20;
+    } else if (score <= 2) {
+        label = "Weak";
+        color = "#ff7777";
+        percentage = 30;
+    } else if (score === 3) {
+        label = "Moderate";
+        color = "#f0b84d";
+        percentage = 55;
+    } else if (score === 4) {
+        label = "Strong";
+        color = "#5685ff";
+        percentage = 80;
+    } else {
+        label = "Very Strong";
+        color = "#42d6a0";
+        percentage = 100;
+    }
+
+    strength.textContent = "Strength: " + label;
+    strength.style.color = color;
+    feedback.textContent = "Your password meets " + score + " out of 5 basic security checks.";
+    bar.style.width = percentage + "%";
+    bar.style.background = color;
+
+    requirements.innerHTML = "";
+
+    checks.forEach(check => {
+        const item = document.createElement("li");
+        item.textContent = (check.test ? "✓ " : "✗ ") + check.text;
+        item.style.color = check.test ? "#42d6a0" : "#9aa8c2";
+        requirements.appendChild(item);
+    });
+
+    if (common || repeated || sequence) {
+        const warning = document.createElement("li");
+        warning.textContent = "⚠️ Avoid common passwords, repeated characters, and simple sequences.";
+        warning.style.color = "#ff7777";
+        requirements.appendChild(warning);
+    }
+
+    // Count one check when the user finishes typing, not on every keystroke.
+    clearTimeout(window.passwordCountTimer);
+
+    window.passwordCountTimer = setTimeout(() => {
+        if (password === document.getElementById("password-input").value) {
+            const count = Number(localStorage.getItem("cyberProPasswordChecks") || 0) + 1;
+            localStorage.setItem("cyberProPasswordChecks", count);
+            updateDashboard();
+        }
+    }, 800);
+}
+
+document.getElementById("password-input").addEventListener("input", checkPassword);
+
+document.getElementById("toggle-password").addEventListener("click", () => {
+    const input = document.getElementById("password-input");
+    const button = document.getElementById("toggle-password");
+
+    if (input.type === "password") {
+        input.type = "text";
+        button.textContent = "Hide";
+    } else {
+        input.type = "password";
+        button.textContent = "Show";
     }
 });
 
 
 // ==========================================
-// 3. PHISHING AWARENESS QUIZ
+// PHISHING QUIZ
 // ==========================================
 
-const questions = [
+const quizQuestions = [
     {
-        question: "You receive an email asking you to verify your bank password through an unfamiliar link. What should you do?",
-        options: [
-            "Click the link immediately",
-            "Reply with your password",
-            "Avoid the link and contact the bank through its official channel",
-            "Forward the email to everyone"
-        ],
+        question: "You receive an email saying your bank account will be blocked unless you click a link. What should you do?",
+        options: ["Click the link immediately", "Reply with your password", "Contact the bank using its official contact details", "Forward the email to friends"],
         answer: 2,
-        explanation: "Banks should not ask you to reveal your password through an unexpected email. Verify requests independently."
+        explanation: "Verify urgent messages through the bank's official website or contact number."
     },
-
     {
-        question: "Which of these is a common sign of a phishing message?",
-        options: [
-            "Unexpected urgency and threats",
-            "A message from a known contact that you verified",
-            "A normal delivery notification you expected",
-            "A saved document on your computer"
-        ],
+        question: "Which of these is a warning sign of phishing?",
+        options: ["An unexpected urgent request for personal information", "A familiar sender you have verified", "A normal receipt from a recent purchase", "A website opened through its official app"],
         answer: 0,
-        explanation: "Phishing messages often create urgency to make people act without thinking."
+        explanation: "Unexpected urgency and requests for sensitive information are common phishing warning signs."
     },
-
     {
-        question: "What does HTTPS mainly indicate?",
-        options: [
-            "The website is always genuine",
-            "The connection is encrypted",
-            "The website cannot contain malware",
-            "The website is government approved"
-        ],
+        question: "What does HTTPS indicate?",
+        options: ["The website is guaranteed safe", "The connection is encrypted", "The website cannot be hacked", "The website is officially verified"],
         answer: 1,
-        explanation: "HTTPS encrypts the connection. It does not prove that the website itself is trustworthy."
+        explanation: "HTTPS encrypts the connection. It does not prove that the website owner is trustworthy."
     },
-
     {
-        question: "What should you do if you receive an unexpected attachment?",
-        options: [
-            "Open it immediately",
-            "Download it on every device",
-            "Verify the sender and inspect the message before opening",
-            "Share it publicly"
-        ],
+        question: "What should you do if you receive a suspicious attachment?",
+        options: ["Open it to check", "Download it on every device", "Share it with others", "Avoid opening it and verify the sender"],
+        answer: 3,
+        explanation: "Unexpected attachments may contain malware. Verify the sender before opening anything."
+    },
+    {
+        question: "Which is the safest password practice?",
+        options: ["Use your birth date", "Reuse the same password everywhere", "Use a unique, long password for each account", "Share passwords with friends"],
         answer: 2,
-        explanation: "Unexpected attachments can contain harmful files. Verify the sender and context first."
-    },
-
-    {
-        question: "What is two-factor authentication?",
-        options: [
-            "Using the same password twice",
-            "Adding a second verification step",
-            "Sharing a password with a friend",
-            "Disabling account security"
-        ],
-        answer: 1,
-        explanation: "Two-factor authentication adds another verification step beyond your password."
+        explanation: "Unique and long passwords reduce the impact of an account compromise."
     }
 ];
 
 let currentQuestion = 0;
 let quizScore = 0;
-let questionAnswered = false;
-
-const questionCount = document.getElementById("question-count");
-const questionText = document.getElementById("question-text");
-const answerOptions = document.getElementById("answer-options");
-const answerFeedback = document.getElementById("answer-feedback");
-const nextQuestionButton = document.getElementById("next-question");
+let answered = false;
 
 function loadQuestion() {
+    const question = quizQuestions[currentQuestion];
 
-    questionAnswered = false;
+    document.getElementById("quiz-progress").textContent =
+        "Question " + (currentQuestion + 1) + " of " + quizQuestions.length;
 
-    const question = questions[currentQuestion];
+    document.getElementById("quiz-score").textContent = "Score: " + quizScore;
+    document.getElementById("quiz-question").textContent = question.question;
 
-    questionCount.textContent =
-        `QUESTION ${currentQuestion + 1} OF ${questions.length}`;
+    const container = document.getElementById("quiz-options");
+    container.innerHTML = "";
 
-    document.getElementById("quiz-score").textContent =
-        "Score: " + quizScore;
+    document.getElementById("quiz-feedback").textContent = "";
+    document.getElementById("next-question").classList.add("hidden");
+    document.getElementById("restart-quiz").classList.add("hidden");
 
-    document.getElementById("quiz-progress-bar").style.width =
-        ((currentQuestion + 1) / questions.length * 100) + "%";
-
-    questionText.textContent = question.question;
-
-    answerFeedback.textContent = "";
-
-    answerOptions.innerHTML = "";
-
-    nextQuestionButton.disabled = true;
+    answered = false;
 
     question.options.forEach((option, index) => {
-
         const button = document.createElement("button");
-
-        button.className = "answer-option";
+        button.className = "quiz-option";
         button.textContent = option;
-
-        button.addEventListener("click", () => {
-            selectAnswer(index, button);
-        });
-
-        answerOptions.appendChild(button);
+        button.addEventListener("click", () => selectAnswer(index, button));
+        container.appendChild(button);
     });
 }
 
 function selectAnswer(selectedIndex, selectedButton) {
+    if (answered) return;
 
-    if (questionAnswered) return;
+    answered = true;
 
-    questionAnswered = true;
+    const question = quizQuestions[currentQuestion];
+    const options = document.querySelectorAll(".quiz-option");
 
-    const question = questions[currentQuestion];
-
-    const allButtons = answerOptions.querySelectorAll("button");
-
-    allButtons.forEach(button => {
-        button.disabled = true;
-    });
+    options.forEach(button => button.disabled = true);
 
     if (selectedIndex === question.answer) {
-
         quizScore++;
-
         selectedButton.classList.add("correct");
-
-        answerFeedback.textContent =
-            "✓ Correct! " + question.explanation;
-
-        answerFeedback.style.color = "#36d99a";
-
+        document.getElementById("quiz-feedback").textContent = "✓ Correct! " + question.explanation;
     } else {
-
         selectedButton.classList.add("wrong");
-
-        allButtons[question.answer].classList.add("correct");
-
-        answerFeedback.textContent =
-            "Not quite. " + question.explanation;
-
-        answerFeedback.style.color = "#ffb75e";
+        options[question.answer].classList.add("correct");
+        document.getElementById("quiz-feedback").textContent = "✗ Incorrect. " + question.explanation;
     }
 
-    document.getElementById("quiz-score").textContent =
-        "Score: " + quizScore;
+    document.getElementById("quiz-score").textContent = "Score: " + quizScore;
 
-    nextQuestionButton.disabled = false;
+    if (currentQuestion === quizQuestions.length - 1) {
+        document.getElementById("restart-quiz").classList.remove("hidden");
+        document.getElementById("quiz-feedback").textContent +=
+            " Final score: " + quizScore + " / " + quizQuestions.length;
+
+        const attempts = Number(localStorage.getItem("cyberProQuizAttempts") || 0) + 1;
+        localStorage.setItem("cyberProQuizAttempts", attempts);
+        updateDashboard();
+    } else {
+        document.getElementById("next-question").classList.remove("hidden");
+    }
 }
 
-nextQuestionButton.addEventListener("click", () => {
-
-    if (!questionAnswered) return;
-
+document.getElementById("next-question").addEventListener("click", () => {
     currentQuestion++;
-
-    if (currentQuestion < questions.length) {
-        loadQuestion();
-    } else {
-        finishQuiz();
-    }
+    loadQuestion();
 });
 
-function finishQuiz() {
-
-    document.getElementById("quiz-box").classList.add("hidden");
-
-    const finishBox = document.getElementById("quiz-finish");
-
-    finishBox.classList.remove("hidden");
-
-    document.getElementById("final-score").textContent =
-        `You scored ${quizScore} out of ${questions.length}. ` +
-        (quizScore === questions.length
-            ? "Excellent work! You have strong phishing awareness."
-            : "Keep learning and practising safe online habits!");
-}
-
 document.getElementById("restart-quiz").addEventListener("click", () => {
-
     currentQuestion = 0;
     quizScore = 0;
-
-    document.getElementById("quiz-finish").classList.add("hidden");
-    document.getElementById("quiz-box").classList.remove("hidden");
-
     loadQuestion();
 });
 
 
 // ==========================================
-// 4. SCAN HISTORY
+// SCAN HISTORY
 // ==========================================
 
 function displayHistory() {
-
-    const historyList = document.getElementById("history-list");
-
-    let history = [];
-
-    try {
-        history = JSON.parse(
-            localStorage.getItem("cyberProHistory") || "[]"
-        );
-
-        if (!Array.isArray(history)) {
-            history = [];
-        }
-    } catch (error) {
-        history = [];
-    }
-
-    historyList.innerHTML = "";
+    const history = getHistory();
+    const container = document.getElementById("history-list");
+    container.innerHTML = "";
 
     if (history.length === 0) {
-
-        historyList.innerHTML = `
-            <div class="empty-state">
-                <div style="font-size:35px; margin-bottom:12px;">📭</div>
-                <h3>No Scan History Yet</h3>
-                <p>Your previous website checks will appear here.</p>
-            </div>
-        `;
-
+        container.innerHTML = '<p class="empty-message">No website scans yet. Analyze a website to see your history here.</p>';
         return;
     }
 
-    history.forEach(scan => {
+    history.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
 
-        const item = document.createElement("div");
-        item.className = "history-item";
+        const details = document.createElement("div");
+        const url = document.createElement("p");
+        const date = document.createElement("small");
 
-        const information = document.createElement("div");
+        url.textContent = item.url;
+        date.textContent = item.date;
 
-        const website = document.createElement("h4");
-        website.textContent = scan.url;
+        details.appendChild(url);
+        details.appendChild(date);
 
-        const date = document.createElement("p");
-        date.textContent = scan.date;
+        const risk = document.createElement("span");
+        risk.className = "history-risk";
+        risk.textContent = item.score + "% risk";
 
-        information.appendChild(website);
-        information.appendChild(date);
+        risk.style.color = item.score >= 50
+            ? "#ff7777"
+            : item.score >= 25
+                ? "#f0b84d"
+                : "#42d6a0";
 
-        const score = document.createElement("span");
-        score.className = "history-score";
-        score.textContent = scan.score + "/100";
-
-        if (scan.score >= 80) {
-            score.style.color = "#36d9ed";
-        } else if (scan.score >= 50) {
-            score.style.color = "#ffc66d";
-        } else {
-            score.style.color = "#ff7182";
-        }
-
-        item.appendChild(information);
-        item.appendChild(score);
-
-        historyList.appendChild(item);
+        row.appendChild(details);
+        row.appendChild(risk);
+        container.appendChild(row);
     });
 }
 
 document.getElementById("clear-history").addEventListener("click", () => {
-
-    const confirmed = confirm(
-        "Are you sure you want to delete all scan history?"
-    );
-
-    if (confirmed) {
+    if (confirm("Are you sure you want to clear all website scan history?")) {
         localStorage.removeItem("cyberProHistory");
         displayHistory();
+        updateDashboard();
     }
 });
 
 
 // ==========================================
-// 5. CYBER TIPS GENERATOR
+// CYBER TIPS GENERATOR
 // ==========================================
 
 const cyberTips = [
-    {
-        title: "Think Before You Click!",
-        description: "Avoid clicking unexpected links. Check the website address carefully before opening it."
-    },
-
-    {
-        title: "Protect Your Passwords!",
-        description: "Use long and unique passwords for every important online account."
-    },
-
-    {
-        title: "Enable Two-Factor Authentication!",
-        description: "Add another verification step to protect your accounts from unauthorised access."
-    },
-
-    {
-        title: "Keep Your Devices Updated!",
-        description: "Install software and operating system updates to fix known security weaknesses."
-    },
-
-    {
-        title: "Be Careful with Public Wi-Fi!",
-        description: "Avoid accessing sensitive accounts on untrusted public networks."
-    },
-
-    {
-        title: "Never Share OTPs!",
-        description: "Do not share one-time passwords or verification codes with anyone."
-    },
-
-    {
-        title: "Check Website Addresses!",
-        description: "Look for spelling mistakes, unusual domains and misleading website links."
-    },
-
-    {
-        title: "Avoid Unknown Downloads!",
-        description: "Download software and files only from sources you trust."
-    },
-
-    {
-        title: "Back Up Important Data!",
-        description: "Keep secure backups of important files in case of accidental loss or cyberattacks."
-    },
-
-    {
-        title: "Watch Out for Phishing!",
-        description: "Be suspicious of unexpected messages that demand urgent action or personal details."
-    }
+    "Never share your OTP, even with someone claiming to be from your bank.",
+    "Use a unique and strong password for every important account.",
+    "Enable two-factor authentication wherever possible.",
+    "Avoid clicking suspicious links in emails and text messages.",
+    "Always check the website address before entering personal information.",
+    "Keep your operating system, browser, and applications updated.",
+    "Avoid accessing sensitive accounts through public Wi-Fi.",
+    "Never download attachments from unknown or suspicious senders.",
+    "Back up your important files regularly.",
+    "Use a password manager to create and store unique passwords.",
+    "Think carefully before sharing personal information online.",
+    "Log out of your accounts when using shared computers."
 ];
 
-let previousTipIndex = -1;
-
-function generateTip() {
-
-    let randomIndex;
-
-    do {
-        randomIndex = Math.floor(Math.random() * cyberTips.length);
-    } while (
-        randomIndex === previousTipIndex &&
-        cyberTips.length > 1
-    );
-
-    previousTipIndex = randomIndex;
-
-    const tip = cyberTips[randomIndex];
-
-    document.getElementById("daily-tip").textContent = tip.title;
-
-    document.getElementById("daily-tip-description").textContent =
-        tip.description;
-}
-
-document.getElementById("new-tip").addEventListener("click", generateTip);
+document.getElementById("generate-tip").addEventListener("click", () => {
+    const randomIndex = Math.floor(Math.random() * cyberTips.length);
+    document.getElementById("tip-text").textContent = cyberTips[randomIndex];
+});
 
 
 // ==========================================
-// 6. INITIALISE CYBER PRO
+// DASHBOARD STATISTICS
+// ==========================================
+
+function updateDashboard() {
+    const history = getHistory();
+
+    document.getElementById("total-scans").textContent = history.length;
+
+    document.getElementById("risky-scans").textContent =
+        history.filter(item => item.score >= 50).length;
+
+    document.getElementById("password-checks").textContent =
+        Number(localStorage.getItem("cyberProPasswordChecks") || 0);
+
+    document.getElementById("quiz-attempts").textContent =
+        Number(localStorage.getItem("cyberProQuizAttempts") || 0);
+}
+
+
+// ==========================================
+// INITIALIZATION
 // ==========================================
 
 loadQuestion();
+updateDashboard();
 displayHistory();
-generateTip();
-
-console.log("Cyber Pro loaded successfully!");
