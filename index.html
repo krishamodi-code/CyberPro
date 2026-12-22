@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cyber Pro - Learn cybersecurity and check website safety.">
+    <title>Cyber Pro | Cybersecurity Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">C</div>
+                <div>
+                    <h2>CYBER<span>PRO</span></h2>
+                    <small>SECURITY PLATFORM</small>
+                </div>
+            </div>
+
+            <p class="menu-heading">MAIN MENU</p>
+
+            <nav class="navigation">
+                <button class="nav-link active" data-section="dashboard">
+                    <span>⌂</span> Dashboard
+                </button>
+
+                <button class="nav-link" data-section="checker">
+                    <span>◉</span> Website Safety
+                </button>
+
+                <button class="nav-link" data-section="quiz">
+                    <span>✦</span> Phishing Quiz
+                </button>
+
+                <button class="nav-link" data-section="history">
+                    <span>◷</span> Scan History
+                </button>
+
+                <button class="nav-link" data-section="tips">
+                    <span>✧</span> Cyber Tips
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="security-card">
+                    <div class="security-icon">🛡️</div>
+                    <h3>Stay Protected</h3>
+                    <p>Think before you click. Stay safe online.</p>
+                </div>
+                <p class="sidebar-footer">CYBER PRO © 2026</p>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <p class="top-label">CYBERSECURITY DASHBOARD</p>
+                    <h1 id="page-title">Dashboard</h1>
+                </div>
+
+                <div class="status">
+                    <span class="status-dot"></span>
+                    Security Awareness Mode
+                </div>
+            </header>
+
+            <!-- DASHBOARD -->
+            <section class="page-section active" id="dashboard">
+
+                <div class="hero">
+                    <div class="hero-content">
+                        <p class="eyebrow">WELCOME TO CYBER PRO</p>
+                        <h2>Your Digital Safety<br><span>Starts Here.</span></h2>
+                        <p>
+                            Explore cybersecurity, identify suspicious websites,
+                            learn about phishing and build safer online habits.
+                        </p>
+                        <button class="primary-btn" data-go="checker">
+                            Check Website Safety →
+                        </button>
+                    </div>
+
+                    <div class="hero-shield">🛡️</div>
+                    <div class="hero-glow"></div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Explore Features</h2>
+                        <p>Your all-in-one cybersecurity awareness platform.</p>
+                    </div>
+                </div>
+
+                <div class="feature-grid">
+
+                    <div class="feature-card blue-card" data-go="checker">
+                        <div class="feature-icon">🌐</div>
+                        <h3>Website Safety Checker</h3>
+                        <p>Check URLs for suspicious patterns and basic security indicators.</p>
+                        <span class="feature-link">Check a website →</span>
+                    </div>
+
+                    <div class="feature-card purple-card" data-go="quiz">
+                        <div class="feature-icon">🎯</div>
+                        <h3>Phishing Quiz</h3>
+                        <p>Test your ability to recognise suspicious messages and links.</p>
+                        <span class="feature-link">Take the quiz →</span>
+                    </div>
+
+                    <div class="feature-card cyan-card" data-go="history">
+                        <div class="feature-icon">📊</div>
+                        <h3>Scan History</h3>
+                        <p>Review your previously checked website addresses.</p>
+                        <span class="feature-link">View history →</span>
+                    </div>
+
+                    <div class="feature-card pink-card" data-go="tips">
+                        <div class="feature-icon">💡</div>
+                        <h3>Cyber Tips</h3>
+                        <p>Discover simple tips to improve your online safety.</p>
+                        <span class="feature-link">Explore tips →</span>
+                    </div>
+
+                </div>
+
+                <div class="info-banner">
+                    <div class="info-symbol">ⓘ</div>
+                    <div>
+                        <h3>Think Before You Click</h3>
+                        <p>
+                            Cybersecurity begins with awareness. Always verify
+                            website addresses before sharing personal information.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- WEBSITE CHECKER -->
+            <section class="page-section" id="checker">
+
+                <div class="intro">
+                    <span class="section-tag">URL ANALYSIS TOOL</span>
+                    <h2>Website Safety Checker</h2>
+                    <p>
+                        Enter a website address to identify common warning signs
+                        and basic security indicators.
+                    </p>
+                </div>
+
+                <div class="checker-box">
+                    <label for="websiteURL">Enter Website URL</label>
+
+                    <div class="url-input-area">
+                        <span class="url-icon">🌐</span>
+                        <input
+                            type="text"
+                            id="websiteURL"
+                            placeholder="Example: https://www.example.com"
+                            autocomplete="url"
+                        >
+                        <button class="primary-btn" id="scanButton">
+                            Scan Website
+                        </button>
+                    </div>
+
+                    <p class="input-note">
+                        Only enter the website address. Do not enter passwords
+                        or personal information.
+                    </p>
+
+                    <p id="input-error" class="error-message"></p>
+                </div>
+
+                <div id="scan-result" class="result-box hidden">
+
+                    <div class="result-top">
+                        <div>
+                            <span class="section-tag">SCAN RESULT</span>
+                            <h2 id="result-title">Analysis Complete</h2>
+                            <p id="result-url"></p>
+                        </div>
+                        <div class="score-circle" id="score-circle">
+                            <strong id="score-number">0</strong>
+                            <small>/ 100</small>
+                        </div>
+                    </div>
+
+                    <div class="result-status" id="result-status"></div>
+
+                    <div class="progress-background">
+                        <div id="score-bar" class="progress-fill"></div>
+                    </div>
+
+                    <h3 class="checks-heading">Security Indicators</h3>
+                    <div id="checks-list" class="checks-list"></div>
+
+                    <div class="disclaimer">
+                        <strong>Important:</strong> This tool uses basic,
+                        rule-based URL checks. It does not connect to a live
+                        threat-intelligence database and cannot guarantee that
+                        a website is safe or malicious. A high score does not
+                        mean a website is completely trustworthy.
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- PHISHING QUIZ -->
+            <section class="page-section" id="quiz">
+
+                <div class="intro">
+                    <span class="section-tag">TEST YOUR KNOWLEDGE</span>
+                    <h2>Phishing Awareness Quiz</h2>
+                    <p>Can you identify common online threats?</p>
+                </div>
+
+                <div class="quiz-box" id="quiz-box">
+                    <div class="quiz-top">
+                        <span id="question-count">QUESTION 1 OF 5</span>
+                        <span id="quiz-score">Score: 0</span>
+                    </div>
+
+                    <div class="quiz-progress">
+                        <div id="quiz-progress-bar"></div>
+                    </div>
+
+                    <h2 id="question-text"></h2>
+
+                    <div id="answer-options" class="answer-options"></div>
+
+                    <p id="answer-feedback"></p>
+
+                    <button id="next-question" class="primary-btn" disabled>
+                        Next Question →
+                    </button>
+                </div>
+
+                <div id="quiz-finish" class="quiz-box hidden">
+                    <div class="finish-icon">🏆</div>
+                    <h2>Quiz Completed!</h2>
+                    <p id="final-score"></p>
+                    <button class="primary-btn" id="restart-quiz">
+                        Try Again
+                    </button>
+                </div>
+
+            </section>
+
+            <!-- SCAN HISTORY -->
+            <section class="page-section" id="history">
+
+                <div class="intro">
+                    <span class="section-tag">YOUR ACTIVITY</span>
+                    <h2>Scan History</h2>
+                    <p>Review the website addresses you have checked.</p>
+                </div>
+
+                <div class="history-box">
+                    <div class="history-header">
+                        <h3>Previous Scans</h3>
+                        <button class="outline-btn" id="clear-history">
+                            Clear History
+                        </button>
+                    </div>
+
+                    <div id="history-list"></div>
+                </div>
+
+            </section>
+
+            <!-- CYBER TIPS -->
+            <section class="page-section" id="tips">
+
+                <div class="intro">
+                    <span class="section-tag">LEARN AND PROTECT</span>
+                    <h2>Cyber Safety Tips</h2>
+                    <p>Small habits can make a big difference to your online security.</p>
+                </div>
+
+                <div class="tip-feature">
+                    <div class="tip-large-icon">💡</div>
+                    <div>
+                        <span class="section-tag">DAILY CYBER TIP</span>
+                        <h2 id="daily-tip">Stay alert while browsing.</h2>
+                        <p id="daily-tip-description">
+                            Always check links before opening them.
+                        </p>
+                        <button class="primary-btn" id="new-tip">
+                            Generate Another Tip ↻
+                        </button>
+                    </div>
+                </div>
+
+                <h2 class="tips-heading">Essential Safety Practices</h2>
+
+                <div class="tips-grid">
+
+                    <div class="tip-card">
+                        <span>🔐</span>
+                        <h3>Use Strong Passwords</h3>
+                        <p>Choose long, unique passwords for different accounts.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <span>📧</span>
+                        <h3>Watch for Phishing</h3>
+                        <p>Be careful with unexpected emails and suspicious links.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <span>🔄</span>
+                        <h3>Update Your Software</h3>
+                        <p>Install updates to fix known security weaknesses.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <span>🔒</span>
+                        <h3>Use Secure Connections</h3>
+                        <p>Look for HTTPS, but remember it does not prove a site is trustworthy.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <span>🛡️</span>
+                        <h3>Enable Two-Factor Authentication</h3>
+                        <p>Add another layer of protection to important accounts.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <span>📱</span>
+                        <h3>Protect Personal Data</h3>
+                        <p>Avoid sharing sensitive information on untrusted websites.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <footer class="main-footer">
+                <p>CYBER PRO | Building a Safer Digital World</p>
+                <p>Educational Cybersecurity Project</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
